@@ -1,3 +1,4 @@
+
 name: Build WISAL Android
 
 on:
@@ -28,6 +29,15 @@ jobs:
 
       - name: Create Android project files
         run: flutter create --platforms=android --org com.wisal --project-name wisal .
+
+      - name: Install Android SDK 36
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36"
+
+      - name: Set compile SDK 36
+        run: |
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
 
       - name: Get packages
         run: flutter pub get
