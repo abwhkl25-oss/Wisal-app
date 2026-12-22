@@ -21,6 +21,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36
+        run: |
+          sdkmanager "platforms;android-36"
+          yes | sdkmanager --licenses || true
+
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -29,11 +37,6 @@ jobs:
 
       - name: Create Android project files
         run: flutter create --platforms=android --org com.wisal --project-name wisal .
-
-      - name: Install Android SDK 36
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36"
 
       - name: Set compile SDK 36
         run: |
