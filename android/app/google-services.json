@@ -1,0 +1,30 @@
+
+{
+  "project_info": {
+    "project_number": "859707578606",
+    "project_id": "wisal-23339",
+    "storage_bucket": "wisal-23339.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:859707578606:android:dcc3104bd62e2b81aebbff",
+        "android_client_info": {
+          "package_name": "com.wisal.wisal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCVOEic5z8iWHsFkGFPwD_ThdwafKPTOwM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
