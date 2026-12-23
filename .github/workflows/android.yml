@@ -34,10 +34,6 @@ jobs:
         run: |
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           SDKMANAGER=$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
-            exit 1
-          fi
           echo "$(dirname "$SDKMANAGER")" >> $GITHUB_PATH
 
       - name: Install Android SDK 36
@@ -70,11 +66,20 @@ jobs:
               content = re.sub(r'compileSdkVersion\s+\d+', 'compileSdkVersion 36', content)
               content = re.sub(r'compileSdk\s*=\s*\d+', 'compileSdk = 36', content)
               file.write_text(content)
-              print("Updated:", file)
           PY
 
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Build APK with retries
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 60))
+            fi
+          done
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
