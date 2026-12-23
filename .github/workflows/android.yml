@@ -1,4 +1,5 @@
 
+
 name: Build WISAL Android
 
 on:
@@ -6,6 +7,9 @@ on:
   push:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -21,26 +25,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-     - name: Install Android SDK
-  uses: android-actions/setup-android@v3
-  with:
-    packages: 'platform-tools'
-
-      - name: Install Android 36
-        run: |
-          sdkmanager "platforms;android-36"
-          yes | sdkmanager --licenses || true
-
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Create Android project files
+      - name: Locate Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          SDKMANAGER=$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found"
+            exit 1
+          fi
+          echo "$(dirname "$SDKMANAGER")" >> $GITHUB_PATH
+
+      - name: Install Android SDK 36
+        run: |
+          SDKMANAGER=$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | head -n 1)
+          yes | "$SDKMANAGER" --sdk_root=/usr/local/lib/android/sdk --licenses
+          "$SDKMANAGER" --sdk_root=/usr/local/lib/android/sdk --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Create Android project
         run: flutter create --platforms=android --org com.wisal --project-name wisal .
 
-      - name: Set compile SDK 36
+      - name: Set Android SDK version
         run: |
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
 
@@ -55,3 +65,4 @@ jobs:
         with:
           name: WISAL-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
