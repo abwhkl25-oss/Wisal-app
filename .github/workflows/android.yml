@@ -1,68 +1,67 @@
 
-name: WISAL Android APK
+name: WISAL Android Build
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
 
-concurrency:
-  group: wisal-android-build
-  cancel-in-progress: true
-
 jobs:
-  android:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Flutter stable
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
 
-      - name: Install SDK packages
+      - name: Install Android SDK 36
         run: |
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
           yes | sdkmanager --licenses || true
 
-      - name: Prepare Android project
+      - name: Create Android files
+        run: flutter create --platforms=android --org com.wisal --project-name wisal .
+
+      - name: Force Android SDK 36 for all plugins
         run: |
-          flutter create --platforms=android --org com.wisal --project-name wisal .
+          cat >> android/build.gradle <<'EOF'
+
+          subprojects {
+              afterEvaluate {
+                  if (project.hasProperty("android")) {
+                      project.android {
+                          compileSdkVersion 36
+                      }
+                  }
+              }
+          }
+          EOF
+
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
-          sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 35/' android/app/build.gradle.kts
 
-      - name: Verify Android configuration
-        run: |
-          grep -n "compileSdk" android/app/build.gradle.kts
-          grep -n "applicationId" android/app/build.gradle.kts
-
-      - name: Get Flutter packages
+      - name: Get packages
         run: flutter pub get
 
-      - name: Build release APK
-        run: flutter build apk --release --no-pub
+      - name: Build APK
+        run: flutter build apk --release
 
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: WISAL-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
