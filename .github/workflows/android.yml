@@ -1,89 +1,40 @@
 
-name: Build WISAL Android
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
+}
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+android {
+    namespace = "com.wisal.wisal"
+    compileSdk = 36
+    ndkVersion = flutter.ndkVersion
 
-permissions:
-  contents: read
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
+    }
 
-    steps:
-      - name: Get source code
-        uses: actions/checkout@v4
+    defaultConfig {
+        applicationId = "com.wisal.wisal"
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+    }
 
-      - name: Install Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.debug
+        }
+    }
+}
 
-      - name: Install Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Locate Android SDK
-        run: |
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-          SDKMANAGER=$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | head -n 1)
-          echo "$(dirname "$SDKMANAGER")" >> $GITHUB_PATH
-
-      - name: Install Android SDK 36
-        run: |
-          SDKMANAGER=$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | head -n 1)
-          yes | "$SDKMANAGER" --sdk_root=/usr/local/lib/android/sdk --licenses
-          "$SDKMANAGER" --sdk_root=/usr/local/lib/android/sdk --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
-
-      - name: Create Android project
-        run: flutter create --platforms=android --org com.wisal --project-name wisal .
-
-      - name: Set Android SDK version
-        run: |
-          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
-
-      - name: Get packages
-        run: flutter pub get
-
-      - name: Fix file_picker Android SDK
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          root = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
-          files = list(root.glob("file_picker-*/android/build.gradle")) + list(root.glob("file_picker-*/android/build.gradle.kts"))
-          if not files:
-              raise SystemExit("file_picker Gradle file not found")
-          for file in files:
-              content = file.read_text()
-              content = re.sub(r'compileSdkVersion\s+\d+', 'compileSdkVersion 36', content)
-              content = re.sub(r'compileSdk\s*=\s*\d+', 'compileSdk = 36', content)
-              file.write_text(content)
-          PY
-
-      - name: Build APK with retries
-        run: |
-          for attempt in 1 2 3; do
-            echo "Build attempt $attempt"
-            if flutter build apk --release; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              sleep $((attempt * 60))
-            fi
-          done
-          exit 1
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: WISAL-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+flutter {
+    source = "../.."
+}
